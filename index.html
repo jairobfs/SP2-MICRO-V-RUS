@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MICRO-SP2</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-cyan: #0ff;
+            --neon-pink: #f0f;
+            --neon-green: #0f0;
+            --neon-purple: #93f;
+            --dark-bg: #0a0a14;
+            --dark-card: #12121e;
+            --dark-border: #25253e;
+            --text-primary: #fff;
+            --text-secondary: #a0a0d0;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--dark-bg);
+            color: var(--text-primary);
+            overflow-x: hidden;
+        }
+        
+        .neon-border {
+            border: 1px solid var(--dark-border);
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.1);
+        }
+        
+        .neon-text-cyan {
+            color: var(--neon-cyan);
+            text-shadow: 0 0 5px var(--neon-cyan);
+        }
+        
+        .neon-text-pink {
+            color: var(--neon-pink);
+            text-shadow: 0 0 5px var(--neon-pink);
+        }
+        
+        .neon-text-green {
+            color: var(--neon-green);
+            text-shadow: 0 0 5px var(--neon-green);
+        }
+        
+        .neon-text-purple {
+            color: var(--neon-purple);
+            text-shadow: 0 0 5px var(--neon-purple);
+        }
+        
+        .tab-active {
+            background: linear-gradient(90deg, transparent, rgba(0, 255, 255, 0.1), transparent);
+            border-bottom: 2px solid var(--neon-cyan);
+            color: var(--text-primary);
+        }
+        
+        .tab-inactive {
+            background-color: transparent;
+            border-bottom: 2px solid transparent;
+            color: var(--text-secondary);
+        }
+        
+        .content-panel {
+            display: none;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        
+        .content-panel-active {
+            display: block;
+        }
+        
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .highlighted-text {
+            background: linear-gradient(90deg, transparent, rgba(0, 255, 255, 0.1), transparent);
+            padding: 2px 6px;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+        }
+        
+        .bidirectional-highlight {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .bidirectional-highlight:hover {
+            transform: scale(1.02);
+            filter: drop-shadow(0 0 5px rgba(0, 255, 255, 0.5));
+        }
+        
+        .section-title {
+            position: relative;
+            display: inline-block;
+            margin-bottom: 2rem;
+        }
+        
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 0;
+            width: 100%;
+            height: 1px;
+            background: linear-gradient(90deg, var(--neon-cyan), var(--neon-pink), var(--neon-cyan));
+        }
+        
+        .step-card {
+            transition: all 0.3s ease;
+            border-left: 2px solid transparent;
+        }
+        
+        .step-card.active {
+            border-left: 2px solid var(--neon-cyan);
+            background: linear-gradient(90deg, rgba(0, 255, 255, 0.1), transparent);
+        }
+        
+        /* Scrollbar personalizada */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: var(--dark-bg);
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--neon-cyan);
+            border-radius: 3px;
+        }
+        
+        /* Efeitos de foco e navegação */
+        .nav-link {
+            position: relative;
+            padding: 0.5rem 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--neon-cyan);
+            transition: width 0.3s ease;
+        }
+
+        .nav-link:hover::after {
+            width: 100%;
+        }
+        
+        /* Animações de pulso para elementos interativos */
+        @keyframes pulse {
+            0% { opacity: 0.6; }
+            50% { opacity: 1; }
+            100% { opacity: 0.6; }
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite ease-in-out;
+        }
+        
+        /* Efeito de partículas no fundo */
+        #particles-js {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: -1;
+        }
+    </style>
+</head>
+<body class="antialiased">
+    <div id="particles-js"></div>
+
+    <header class="py-8 relative overflow-hidden">
+        <div class="absolute inset-0 bg-gradient-to-r from-cyan-500/5 to-pink-500/5"></div>
+        <div class="container mx-auto px-4 text-center relative z-10">
+            <h1 class="text-4xl font-bold neon-text-cyan mb-2">Patogenia da Infecção Viral</h1>
+            <p class="text-lg text-[#a0a0d0]">Uma exploração visual interativa dos mecanismos das infecções virais</p>
+        </div>
+    </header>
+
+    <nav class="sticky top-0 bg-[#0a0a14]/90 backdrop-blur-md z-10 shadow-sm">
+        <div class="container mx-auto px-4">
+            <ul class="flex justify-center space-x-4 md:space-x-8 py-4">
+                <li><a href="#fundamentos" class="nav-link text-[#a0a0d0] hover:text-[#0ff] font-medium transition-colors duration-300">Fundamentos</a></li>
+                <li><a href="#lesao" class="nav-link text-[#a0a0d0] hover:text-[#0ff] font-medium transition-colors duration-300">Mecanismos de Lesão</a></li>
+                <li><a href="#padroes" class="nav-link text-[#a0a0d0] hover:text-[#0ff] font-medium transition-colors duration-300">Padrões de Infecção</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="container mx-auto px-4 py-12 space-y-24">
+        
+        <section id="fundamentos" class="scroll-mt-24">
+            <h2 class="text-3xl font-bold text-center section-title neon-text-cyan mb-8">Fundamentos Virais</h2>
+            <p class="text-center max-w-3xl mx-auto text-[#a0a0d0] mb-16">Para entender como os vírus causam doenças, primeiro precisamos <strong class="neon-text-green">revisitar sua estrutura básica</strong> e como eles se <em class="neon-text-pink">replicam</em>.</p>
+
+            <div class="grid lg:grid-cols-2 gap-16 items-start">
+                <div class="bg-[#12121e] p-8 rounded-2xl neon-border">
+                    <h3 class="text-2xl font-bold neon-text-green mb-6 text-center">Estrutura Viral</h3>
+                    <p class="text-center text-[#a0a0d0] mb-6">Interaja com as partes do vírus ou com a legenda para explorar os componentes estruturais.</p>
+                    
+                    <div class="relative w-72 h-72 mx-auto mb-8" id="viral-structure-container">
+                        <canvas id="viral-structure" width="288" height="288" class="w-full h-full bidirectional-highlight"></canvas>
+                    </div>
+                    
+                    <div id="structure-info" class="space-y-4 text-[#a0a0d0]">
+                         <p data-part="nucleic-acid" class="p-3 rounded-lg bg-[#0d0d1d] cursor-pointer transition-all duration-300 hover:bg-[#141428]">
+                             <strong class="neon-text-cyan">Ácido Nucleico:</strong> O material genético <em>(DNA ou RNA)</em> que carrega as instruções para replicação viral.
+                         </p>
+                         <p data-part="capsid" class="p-3 rounded-lg bg-[#0d0d1d] cursor-pointer transition-all duration-300 hover:bg-[#141428]">
+                             <strong class="neon-text-cyan">Capsídeo:</strong> O <strong>envoltório proteico</strong> que protege o ácido nucleico.
+                         </p>
+                         <p data-part="tegument" class="p-3 rounded-lg bg-[#0d0d1d] cursor-pointer transition-all duration-300 hover:bg-[#141428]">
+                             <strong class="neon-text-cyan">Tegumento:</strong> Camada proteica entre o capsídeo e o envelope, presente em alguns vírus.
+                         </p>
+                         <p data-part="envelope" class="p-3 rounded-lg bg-[#0d0d1d] cursor-pointer transition-all duration-300 hover:bg-[#141428]">
+                             <strong class="neon-text-cyan">Envelope:</strong> Membrana <em>lipídica</em> derivada da membrana da célula hospedeira.
+                         </p>
+                         <p data-part="glycoprotein" class="p-3 rounded-lg bg-[#0d0d1d] cursor-pointer transition-all duration-300 hover:bg-[#141428]">
+                             <strong class="neon-text-cyan">Glicoproteínas:</strong> Proteínas que mediam a <strong>ligação a receptores</strong> específicos.
+                         </p>
+                    </div>
+                </div>
+
+                <div class="bg-[#12121e] p-8 rounded-2xl neon-border">
+                    <h3 class="text-2xl font-bold neon-text-green mb-6 text-center">Biossíntese Viral: Ciclo de Replicação</h3>
+                    <p class="text-center text-[#a0a0d0] mb-6">Clique nas etapas do ciclo para visualizar o processo em detalhes.</p>
+                    
+                    <div class="space-y-4 mb-10">
+                        <div class="step-card p-4 bg-[#0d0d1d] rounded-lg cursor-pointer transition-all duration-300" data-step="1">
+                            <strong class="neon-text-pink">1. Adsorção:</strong> <em>Ligação</em> às receptores na superfície celular.
+                        </div>
+                        <div class="text-center neon-text-cyan">↓</div>
+                        <div class="step-card p-4 bg-[#0d0d1d] rounded-lg cursor-pointer transition-all duration-300" data-step="2">
+                            <strong class="neon-text-pink">2. Penetração:</strong> <em>Entrada</em> do vírus na célula.
+                        </div>
+                        <div class="text-center neon-text-cyan">↓</div>
+                        <div class="step-card p-4 bg-[#0d0d1d] rounded-lg cursor-pointer transition-all duration-300" data-step="3">
+                            <strong class="neon-text-pink">3. Desnudamento:</strong> <em>Liberação</em> do ácido nucleico viral.
+                        </div>
+                        <div class="text-center neon-text-cyan">↓</div>
+                        <div class="step-card p-4 bg-[#0d0d1d] rounded-lg cursor-pointer transition-all duration-300" data-step="4">
+                            <strong class="neon-text-pink">4. Síntese:</strong> Expressão de genes virais e replicação do genoma.
+                        </div>
+                        <div class="text-center neon-text-cyan">↓</div>
+                        <div class="step-card p-4 bg-[#0d0d1d] rounded-lg cursor-pointer transition-all duration-300" data-step="5">
+                            <strong class="neon-text-pink">5. Montagem:</strong> <em>Organização</em> dos componentes virais.
+                        </div>
+                        <div class="text-center neon-text-cyan">↓</div>
+                        <div class="step-card p-4 bg-[#0d0d1d] rounded-lg cursor-pointer transition-all duration-300" data-step="6">
+                            <strong class="neon-text-pink">6. Liberação:</strong> Os novos vírus <em>saem da célula</em>.
+                        </div>
+                    </div>
+                    
+                    <div class="relative h-80 w-full bg-[#0d0d1d] rounded-xl overflow-hidden">
+                        <canvas id="biosynthesis-animation" class="absolute inset-0 w-full h-full"></canvas>
+                        <p id="animation-text" class="absolute bottom-4 text-center text-sm w-full text-[#a0a0d0] px-4">Clique em uma etapa para visualizar</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="lesao" class="scroll-mt-24">
+             <h2 class="text-3xl font-bold text-center section-title neon-text-cyan mb-8">Como os Vírus Causam Doenças?</h2>
+             <p class="text-center max-w-3xl mx-auto text-[#a0a0d0] mb-16">A lesão celular e a doença são consequências de <strong class="neon-text-green">múltiplos mecanismos</strong>.</p>
+             
+             <div class="grid md:grid-cols-2 gap-10">
+                 <div class="bg-[#12121e] p-8 rounded-2xl neon-border">
+                     <h3 class="text-2xl font-bold neon-text-pink mb-6">💥 Efeitos Citopáticos Diretos</h3>
+                     <ul class="space-y-4 text-[#a0a0d0]">
+                         <li class="flex items-start">
+                             <span class="neon-text-green mr-3">•</span>
+                             <div>
+                                 <strong class="highlighted-text">Inibição da síntese de macromoléculas:</strong> O vírus <strong>sequestra</strong> la maquinaria celular.
+                             </div>
+                         </li>
+                         <li class="flex items-start">
+                             <span class="neon-text-green mr-3">•</span>
+                             <div>
+                                 <strong class="highlighted-text">Produção de enzimas degradativas:</strong> Alguns vírus codificam enzimas que <em>degradam</em> componentes celulares.
+                             </div>
+                         </li>
+                         <li class="flex items-start">
+                             <span class="neon-text-green mr-3">•</span>
+                             <div>
+                                 <strong class="highlighted-text">Proteínas virais tóxicas:</strong> O <strong>acúmulo</strong> de proteínas virais pode ser tóxico.
+                             </div>
+                         </li>
+                         <li class="flex items-start">
+                             <span class="neon-text-green mr-3">•</span>
+                             <div>
+                                 <strong class="highlighted-text">Indução de apoptose:</strong> O vírus pode <em>induzir</em> a morte celular programada.
+                             </div>
+                         </li>
+                     </ul>
+                 </div>
+                 
+                 <div class="bg-[#12121e] p-8 rounded-2xl neon-border">
+                     <h3 class="text-2xl font-bold neon-text-pink mb-6">🛡️ Resposta Imune Antiviral</h3>
+                     <ul class="space-y-4 text-[#a0a0d0]">
+                         <li class="flex items-start">
+                             <span class="neon-text-green mr-3">•</span>
+                             <div>
+                                 <strong class="highlighted-text">Linfócitos T citotóxicos (CTLs):</strong> A <strong>principal defesa</strong> contra infecções virais.
+                             </div>
+                         </li>
+                         <li class="flex items-start">
+                             <span class="neon-text-green mr-3">•</span>
+                             <div>
+                                 <strong class="highlighted-text">Dano tecidual:</strong> A destruição de células infectadas é uma <em>causa importante</em> de dano.
+                             </div>
+                         </li>
+                         <li class="flex items-start">
+                             <span class="neon-text-green mr-3">•</span>
+                             <div>
+                                 <strong class="highlighted-text">Respostas inflamatórias:</strong> A liberação de citocinas pode causar <em>febre</em> e outros sintomas.
+                             </div>
+                         </li>
+                     </ul>
+                 </div>
+             </div>
+        </section>
+
+        <section id="padroes" class="scroll-mt-24">
+            <h2 class="text-3xl font-bold text-center section-title neon-text-cyan mb-8">Padrões de Infecção Viral</h2>
+            <p class="text-center max-w-3xl mx-auto text-[#a0a0d0] mb-16">As infecções virais não seguem um único caminho. Explore os diferentes padrões.</p>
+            
+            <div class="flex flex-col lg:flex-row gap-8">
+                <div class="lg:w-1/4 flex flex-row lg:flex-col gap-2 border-b-2 lg:border-b-0 lg:border-r-2 border-[#25253e] pb-4 lg:pb-0">
+                    <button class="infection-tab tab-active text-left p-4 rounded-lg transition-all duration-300" data-target="aguda">
+                        <span class="block text-lg font-semibold neon-text-green">Infecção Aguda</span>
+                        <span class="block text-sm text-[#a0a0d0] mt-1">Curta duração, eliminação viral</span>
+                    </button>
+                    <button class="infection-tab tab-inactive text-left p-4 rounded-lg transition-all duration-300" data-target="persistente">
+                        <span class="block text-lg font-semibold">Infecção Persistente</span>
+                        <span class="block text-sm text-[#a0a0d0] mt-1">Vírus permanece no organismo</span>
+                    </button>
+                    <button class="infection-tab tab-inactive text-left p-4 rounded-lg transition-all duration-300" data-target="transformante">
+                        <span class="block text-lg font-semibold">Infecção Transformante</span>
+                        <span class="block text-sm text-[#a0a0d0] mt-1">Leva à transformação celular</span>
+                    </button>
+                </div>
+
+                <div class="lg:w-3/4 lg:pl-6">
+                    <div id="aguda" class="content-panel content-panel-active">
+                        <h3 class="text-2xl font-bold neon-text-green mb-4">Infecção Aguda (Transitória)</h3>
+                        <p class="mb-6 text-[#a0a0d0]">Neste padrão, a replicação viral é <strong class="neon-text-cyan">rápida e autolimitada</strong>.</p>
+                        
+                        <div class="grid md:grid-cols-2 gap-8">
+                            <div>
+                                <h4 class="font-bold text-lg neon-text-pink mb-3">Exemplo: Sarampo</h4>
+                                <p class="text-[#a0a0d0] mb-4">O sarampo is uma infecção aguda caracterizada pela formação de <strong class="neon-text-cyan">células gigantes multinucleadas</strong>.</p>
+                                
+                                <h4 class="font-bold text-lg neon-text-pink mb-3">Manifestações Clínicas</h4>
+                                <ul class="space-y-2 text-[#a0a0d0]">
+                                    <li class="flex items-start">
+                                        <span class="neon-text-green mr-2">•</span>
+                                        <span><strong class="highlighted-text">Período prodrômico:</strong> Febre alta, tosse, coriza</span>
+                                    </li>
+                                    <li class="flex items-start">
+                                        <span class="neon-text-green mr-2">•</span>
+                                        <span><strong class="highlighted-text">Manchas de Koplik:</strong> Lesões patognomônicas</span>
+                                    </li>
+                                    <li class="flex items-start">
+                                        <span class="neon-text-green mr-2">•</span>
+                                        <span><strong class="highlighted-text">Exantema maculopapular:</strong> Erupção cutânea</span>
+                                    </li>
+                                </ul>
+                            </div>
+                            
+                            <div>
+                                <h4 class="font-bold text-lg neon-text-pink mb-3 text-center">Microscopia: Pulmão no Sarampo</h4>
+                                <p class="text-xs text-center text-[#8b8bb3] mb-4">Interaja com a ilustração para explorar</p>
+                                
+                                <div class="relative mx-auto bg-[#0d0d1d] rounded-xl p-4 max-w-md">
+                                    <canvas id="microscopia-aguda" width="320" height="280" class="w-full bidirectional-highlight"></canvas>
+                                    <p id="micro-aguda-text" class="text-xs text-center mt-3 text-[#8b8bb3]">Passe o mouse sobre a imagem para explorar</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="persistente" class="content-panel">
+                        <h3 class="text-2xl font-bold neon-text-green mb-4">Infecção Persistente</h3>
+                        <p class="mb-6 text-[#a0a0d0]">O vírus não é completamente eliminado e <strong class="neon-text-cyan">permanece no corpo</strong>.</p>
+                        
+                        <div class="bg-[#0d0d1d] p-6 rounded-2xl neon-border mb-8">
+                            <h4 class="font-bold text-xl neon-text-pink mb-4">Infecção Crônica</h4>
+                            <p class="text-[#a0a0d0] mb-4">O vírus <strong class="neon-text-cyan">continua a se replicar</strong> continuamente.</p>
+                            
+                            <div class="grid md:grid-cols-2 gap-6">
+                                <div>
+                                    <p class="text-lg font-semibold neon-text-cyan mb-2">Exemplo: Vírus da Hepatite B (HBV)</p>
+                                    <p class="text-[#a0a0d0] mb-4">A infecção crônica pelo HBV causa destruição contínua dos hepatócitos.</p>
+                                </div>
+                                
+                                <div>
+                                    <h5 class="font-bold text-lg neon-text-cyan mb-3 text-center">Microscopia: Fígado com HBV</h5>
+                                    <div class="relative bg-[#12121e] rounded-xl p-4">
+                                        <canvas id="microscopia-cronica" width="300" height="240" class="w-full bidirectional-highlight"></canvas>
+                                        <p id="micro-cronica-text" class="text-xs text-center mt-3 text-[#8b8bb3]">Interaja com a imagem para explorar</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-[#0d0d1d] p-6 rounded-2xl neon-border">
+                            <h4 class="font-bold text-xl neon-text-pink mb-4">Infecção Latente</h4>
+                            <p class="text-[#a0a0d0] mb-4">O vírus permanece <strong class="neon-text-cyan">"dormente" (latente)</strong> em certas células.</p>
+                            
+                            <div class="grid md:grid-cols-2 gap-6">
+                                <div>
+                                    <p class="text-lg font-semibold neon-text-cyan mb-2">Exemplo: Herpesvírus</p>
+                                    <p class="text-[#a0a0d0] mb-4">Os herpesvírus estabelecem latência em diferentes tipos celulares.</p>
+                                </div>
+                                
+                                <div>
+                                    <h5 class="font-bold text-lg neon-text-cyan mb-3 text-center">Microscopia: Célula com CMV</h5>
+                                    <div class="relative bg-[#12121e] rounded-xl p-4">
+                                        <canvas id="microscopia-latente" width="300" height="240" class="w-full bidirectional-highlight"></canvas>
+                                        <p id="micro-latente-text" class="text-xs text-center mt-3 text-[#8b8bb3]">Interaja com a imagem para explorar</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="transformante" class="content-panel">
+                        <h3 class="text-2xl font-bold neon-text-green mb-4">Infecção Transformante (Oncogênica)</h3>
+                        <p class="mb-6 text-[#a0a0d0]">Alguns vírus podem <strong class="neon-text-cyan">integrar seu material genético</strong> ao DNA da célula hospedeira.</p>
+                        
+                        <div class="grid md:grid-cols-2 gap-8">
+                            <div>
+                                <h4 class="font-bold text-lg neon-text-pink mb-4">Exemplos de Vírus Oncogênicos</h4>
+                                <ul class="space-y-3 text-[#a0a0d0]">
+                                    <li class="flex items-start">
+                                        <span class="neon-text-green mr-2">•</span>
+                                        <div>
+                                            <strong class="highlighted-text">HPV (Papilomavírus Humano):</strong> Câncer de colo do útero.
+                                        </div>
+                                    </li>
+                                    <li class="flex items-start">
+                                        <span class="neon-text-green mr-2">•</span>
+                                        <div>
+                                            <strong class="highlighted-text">EBV (Vírus Epstein-Barr):</strong> Linfoma de Burkitt.
+                                        </div>
+                                    </li>
+                                    <li class="flex items-start">
+                                        <span class="neon-text-green mr-2">•</span>
+                                        <div>
+                                            <strong class="highlighted-text">HBV (Hepatite B):</strong> Carcinoma hepatocelular.
+                                        </div>
+                                    </li>
+                                </ul>
+                            </div>
+                            
+                            <div class="bg-[#0d0d1d] p-6 rounded-2xl neon-border">
+                                <h4 class="font-bold text-lg neon-text-pink mb-4">Mecanismo: HPV e Câncer</h4>
+                                <p class="text-[#a0a0d0] mb-4">O HPV produz oncoproteínas (E6 e E7) que interferem nas proteínas supressoras de tumor.</p>
+                                
+                                <div class="relative w-full h-52 bg-[#12121e] rounded-lg p-2">
+                                    <canvas id="transformante-illustration" class="w-full h-full"></canvas>
+                                </div>
+                                <p id="transformante-text" class="text-xs text-center mt-3 text-[#8b8bb3]">Interaja com a ilustração para explorar os mecanismos</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-12">
+                        <h4 class="text-xl font-bold text-center neon-text-cyan mb-6">Dinâmica da Carga Viral ao Longo do Tempo</h4>
+                        <div class="chart-container bg-[#0d0d1d] p-4 rounded-2xl neon-border">
+                             <canvas id="viralLoadChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+    
+    <footer class="bg-[#0d0d1d] mt-24 py-8 border-t border-[#25253e]">
+        <div class="container mx-auto px-4 text-center">
+            <p class="text-[#a0a0d0]">Interface desenvolvida para fins educacionais</p>
+            <p class="text-sm opacity-70 mt-2 text-[#8b8bb3]">Baseado no material de Morfofuncional - Medicina | Profa. Dra. Cris Rickli</p>
+        </div>
+    </footer>
+
+    <!-- Script de partículas para fundo -->
+    <script src="https://cdn.jsdelivr.net/particles.js/2.0.0/particles.min.js"></script>
+    
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Configuração das partículas de fundo
+        particlesJS('particles-js', {
+            particles: {
+                number: { value: 40, density: { enable: true, value_area: 800 } },
+                color: { value: "#0ff" },
+                shape: { type: "circle" },
+                opacity: { value: 0.3, random: true },
+                size: { value: 2, random: true },
+                line_linked: {
+                    enable: true,
+                    distance: 150,
+                    color: "#0ff",
+                    opacity: 0.1,
+                    width: 1
+                },
+                move: {
+                    enable: true,
+                    speed: 1,
+                    direction: "none",
+                    random: true,
+                    straight: false,
+                    out_mode: "out",
+                    bounce: false
+                }
+            },
+            interactivity: {
+                detect_on: "canvas",
+                events: {
+                    onhover: { enable: true, mode: "grab" },
+                    onclick: { enable: true, mode: "push" },
+                    resize: true
+                }
+            }
+        });
+
+        // Configuração inicial
+        const tabs = document.querySelectorAll('.infection-tab');
+        const panels = document.querySelectorAll('.content-panel');
+        let viralLoadChart;
+
+        // Dados para o gráfico de carga viral
+        const chartData = {
+            aguda: {
+                labels: ['Exposição', 'Período de Incubação', 'Início dos Sintomas', 'Pico Viral', 'Resposta Imune', 'Resolução'],
+                data: [1, 15, 85, 100, 40, 5],
+                borderColor: '#0ff',
+                pointColor: '#0ff'
+            },
+            persistente: {
+                labels: ['Infecção', 'Fase Aguda', 'Estabelecimento', 'Persistência', 'Reativação', 'Cronicidade'],
+                data: [5, 70, 50, 45, 65, 50],
+                borderColor: '#f0f',
+                pointColor: '#f0f'
+            },
+            transformante: {
+                labels: ['Infecção', 'Integração', 'Latência', 'Disfunção Celular', 'Proliferação', 'Transformação'],
+                data: [5, 15, 10, 25, 50, 80],
+                borderColor: '#0f0',
+                pointColor: '#0f0'
+            }
+        };
+
+        // Configuração das etapas da biossíntese
+        const biosynthesisSteps = [
+            { 
+                text: "Adsorção: Ligação das glicoproteínas virais a receptores específicos na superfície celular.", 
+                action: "adsorption" 
+            },
+            { 
+                text: "Penetração: Internalização do vírus por endocitose mediada por receptor ou fusão de membranas.", 
+                action: "penetration" 
+            },
+            { 
+                text: "Desnudamento: Liberação do ácido nucleico viral através de desmontagem do capsídeo.", 
+                action: "uncoating" 
+            },
+            { 
+                text: "Síntese: Expressão de genes virais e replicação do genoma viral.", 
+                action: "synthesis" 
+            },
+            { 
+                text: "Montagem: Organização dos componentes virais para formar novas partículas virais.", 
+                action: "assembly" 
+            },
+            { 
+                text: "Liberação: Saída de vírus por brotamento ou lise celular.", 
+                action: "release" 
+            }
+        ];
+
+        // Variáveis para controle de animação
+        let currentStep = 0;
+        let animationFrame;
+        const animationCanvas = document.getElementById('biosynthesis-animation');
+        const animCtx = animationCanvas.getContext('2d');
+        const animationText = document.getElementById('animation-text');
+        
+        // Ajustar tamanho do canvas de animação
+        function resizeCanvas() {
+            animationCanvas.width = animationCanvas.offsetWidth;
+            animationCanvas.height = animationCanvas.offsetHeight;
+            drawStaticStep(currentStep);
+        }
+        
+        // Inicializar após redimensionamento
+        window.addEventListener('resize', resizeCanvas);
+        
+        // Cores para a animação
+        const animationColors = {
+            cell: '#1a1a2e',
+            nucleus: '#25253e',
+            virus: '#0ff',
+            genome: '#0f0',
+            protein: '#f0f'
+        };
+
+        // Função para desenhar um vírus
+        function drawVirus(x, y, size, withSpikes, ctx, highlight = false) {
+            // Desenho do capsídeo
+            ctx.fillStyle = highlight ? 'rgba(0, 255, 255, 1)' : 'rgba(0, 255, 255, 0.8)';
+            ctx.beginPath();
+            ctx.arc(x, y, size, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Desenho do ácido nucleico
+            ctx.fillStyle = highlight ? 'rgba(0, 255, 0, 1)' : 'rgba(0, 255, 0, 0.8)';
+            ctx.beginPath();
+            ctx.arc(x, y, size * 0.5, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Desenho das espículas (se necessário)
+            if (withSpikes) {
+                ctx.strokeStyle = highlight ? 'rgba(255, 0, 255, 1)' : 'rgba(255, 0, 255, 0.8)';
+                ctx.lineWidth = 1;
+                
+                for (let i = 0; i < 6; i++) {
+                    const angle = (i / 6) * Math.PI * 2;
+                    const spikeLength = size * 0.6;
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(x + Math.cos(angle) * size, y + Math.sin(angle) * size);
+                    ctx.lineTo(x + Math.cos(angle) * (size + spikeLength), y + Math.sin(angle) * (size + spikeLength));
+                    ctx.stroke();
+                }
+            }
+        }
+
+        // Desenhar etapa estática da animação
+        function drawStaticStep(step) {
+            const width = animationCanvas.width;
+            const height = animationCanvas.height;
+            const cellRadius = Math.min(width, height) * 0.35;
+            const cellX = width / 2;
+            const cellY = height / 2;
+            
+            animCtx.clearRect(0, 0, width, height);
+            
+            // Desenhar célula
+            animCtx.fillStyle = animationColors.cell;
+            animCtx.beginPath();
+            animCtx.arc(cellX, cellY, cellRadius, 0, Math.PI * 2);
+            animCtx.fill();
+            
+            // Desenhar núcleo
+            animCtx.fillStyle = animationColors.nucleus;
+            animCtx.beginPath();
+            animCtx.arc(cellX, cellY, cellRadius * 0.4, 0, Math.PI * 2);
+            animCtx.fill();
+            
+            // Atualizar texto
+            animationText.textContent = biosynthesisSteps[step].text;
+            
+            // Desenhar elementos específicos de cada etapa
+            switch(step) {
+                case 0: // Adsorção
+                    // Vírus externos
+                    for (let i = 0; i < 3; i++) {
+                        const angle = (i / 3) * Math.PI * 2;
+                        const distance = cellRadius + 30;
+                        const x = cellX + Math.cos(angle) * distance;
+                        const y = cellY + Math.sin(angle) * distance;
+                        
+                        drawVirus(x, y, 12, true, animCtx);
+                    }
+                    break;
+                    
+                case 1: // Penetração
+                    // Vírus sendo internalizado
+                    const angle = Math.PI * 0.7;
+                    const distance = cellRadius - 10;
+                    const x = cellX + Math.cos(angle) * distance;
+                    const y = cellY + Math.sin(angle) * distance;
+                    
+                    drawVirus(x, y, 12, false, animCtx);
+                    break;
+                    
+                case 2: // Desnudamento
+                    // Ácido nucleico liberado
+                    animCtx.fillStyle = animationColors.genome;
+                    for (let i = 0; i < 5; i++) {
+                        const x = cellX + (Math.random() - 0.5) * cellRadius * 0.8;
+                        const y = cellY + (Math.random() - 0.5) * cellRadius * 0.8;
+                        
+                        animCtx.beginPath();
+                        animCtx.arc(x, y, 6, 0, Math.PI * 2);
+                        animCtx.fill();
+                    }
+                    break;
+                    
+                case 3: // Síntese
+                    // Proteínas virais sendo sintetizadas
+                    animCtx.fillStyle = animationColors.protein;
+                    for (let i = 0; i < 10; i++) {
+                        const x = cellX + (Math.random() - 0.5) * cellRadius * 1.2;
+                        const y = cellY + (Math.random() - 0.5) * cellRadius * 1.2;
+                        
+                        animCtx.beginPath();
+                        animCtx.arc(x, y, 4, 0, Math.PI * 2);
+                        animCtx.fill();
+                    }
+                    break;
+                    
+                case 4: // Montagem
+                    // Vírus sendo montados
+                    for (let i = 0; i < 4; i++) {
+                        const angle = (i / 4) * Math.PI * 2;
+                        const distance = cellRadius * 0.5;
+                        const x = cellX + Math.cos(angle) * distance;
+                        const y = cellY + Math.sin(angle) * distance;
+                        
+                        drawVirus(x, y, 8, true, animCtx);
+                    }
+                    break;
+                    
+                case 5: // Liberação
+                    // Vírus saindo da célula
+                    for (let i = 0; i < 6; i++) {
+                        const angle = (i / 6) * Math.PI * 2;
+                        const distance = cellRadius + 20 + (i * 3);
+                        const x = cellX + Math.cos(angle) * distance;
+                        const y = cellY + Math.sin(angle) * distance;
+                        
+                        drawVirus(x, y, 10, true, animCtx);
+                    }
+                    break;
+            }
+        }
+        
+        // Configurar interação com as etapas
+        const stepCards = document.querySelectorAll('.step-card');
+        stepCards.forEach((card, index) => {
+            card.addEventListener('click', () => {
+                // Parar animação automática
+                cancelAnimationFrame(animationFrame);
+                
+                // Atualizar etapa atual
+                currentStep = index;
+                
+                // Destacar card ativo
+                stepCards.forEach(c => c.classList.remove('active'));
+                card.classList.add('active');
+                
+                // Desenhar etapa
+                drawStaticStep(currentStep);
+            });
+        });
+
+        // Configurar gráfico de carga viral
+        function setupChart() {
+            const ctx = document.getElementById('viralLoadChart').getContext('2d');
+            viralLoadChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Carga Viral Relativa',
+                        data: [],
+                        fill: false,
+                        borderColor: '#0ff',
+                        tension: 0.3,
+                        borderWidth: 2,
+                        pointBackgroundColor: '#0a0a14',
+                        pointBorderColor: '#0ff',
+                        pointBorderWidth: 2,
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(75, 85, 135, 0.2)'
+                            },
+                            ticks: {
+                                color: '#a0a0d0'
+                            },
+                            title: {
+                                display: true,
+                                text: 'Nível Relativo',
+                                color: '#a0a0d0'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: 'rgba(75, 85, 135, 0.2)'
+                            },
+                            ticks: {
+                                color: '#a0a0d0'
+                            },
+                            title: {
+                                display: true,
+                                text: 'Tempo',
+                                color: '#a0a0d0'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Atualizar gráfico conforme o padrão de infecção
+        function updateChart(pattern) {
+            if (!viralLoadChart) return;
+            
+            const data = chartData[pattern] || chartData.aguda;
+            
+            // Atualizar título do eixo Y conforme o padrão
+            let yLabel = 'Carga Viral Relativa';
+            if (pattern === 'transformante') {
+                yLabel = 'Risco de Transformação';
+            }
+            
+            viralLoadChart.data.labels = data.labels;
+            viralLoadChart.data.datasets[0].data = data.data;
+            viralLoadChart.data.datasets[0].borderColor = data.borderColor;
+            viralLoadChart.data.datasets[0].pointBorderColor = data.pointColor;
+            viralLoadChart.options.scales.y.title.text = yLabel;
+            viralLoadChart.update();
+        }
+
+        // Alternar entre abas de infecção
+        function switchTab(target) {
+            // Atualizar estado das abas
+            tabs.forEach(tab => {
+                if (tab.dataset.target === target) {
+                    tab.classList.remove('tab-inactive');
+                    tab.classList.add('tab-active');
+                } else {
+                    tab.classList.remove('tab-active');
+                    tab.classList.add('tab-inactive');
+                }
+            });
+
+            // Atualizar painéis visíveis
+            panels.forEach(panel => {
+                if (panel.id === target) {
+                    panel.classList.add('content-panel-active');
+                } else {
+                    panel.classList.remove('content-panel-active');
+                }
+            });
+            
+            // Inicializar visualizações específicas ao ativar a aba
+            if(target === 'aguda') {
+                drawAgudaMicroscopy();
+            } else if(target === 'persistente') {
+                drawCronicaMicroscopy();
+                drawLatenteMicroscopy();
+            } else if(target === 'transformante') {
+                drawTransformanteIllustration();
+            }
+            
+            // Atualizar gráfico
+            updateChart(target);
+        }
+
+        // Configurar eventos de clique nas abas
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                switchTab(tab.dataset.target);
+            });
+        });
+
+        // Inicializar a aplicação
+        setupChart();
+        switchTab('aguda');
+        
+        // Inicializar a estrutura viral
+        initViralStructure();
+        
+        // Função para inicializar a estrutura viral
+        function initViralStructure() {
+            const canvas = document.getElementById('viral-structure');
+            const ctx = canvas.getContext('2d');
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            
+            function drawStructure(highlightPart = null) {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                // Desenhar envelope
+                ctx.strokeStyle = highlightPart === 'envelope' ? '#f0f' : 'rgba(255, 0, 255, 0.5)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, 60, 0, Math.PI * 2);
+                ctx.stroke();
+                
+                // Desenhar tegumento
+                ctx.fillStyle = highlightPart === 'tegument' ? 'rgba(147, 112, 219, 0.5)' : 'rgba(147, 112, 219, 0.3)';
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, 50, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Desenhar capsídeo
+                ctx.fillStyle = highlightPart === 'capsid' ? '#0ff' : 'rgba(0, 255, 255, 0.7)';
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, 40, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Desenhar ácido nucleico
+                ctx.fillStyle = highlightPart === 'nucleic-acid' ? '#0f0' : 'rgba(0, 255, 0, 0.8)';
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, 20, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Desenhar glicoproteínas
+                ctx.fillStyle = highlightPart === 'glycoprotein' ? '#f0f' : 'rgba(255, 0, 255, 0.8)';
+                for (let i = 0; i < 8; i++) {
+                    const angle = (i / 8) * Math.PI * 2;
+                    const x = centerX + Math.cos(angle) * 60;
+                    const y = centerY + Math.sin(angle) * 60;
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(x, y);
+                    ctx.lineTo(centerX + Math.cos(angle) * 75, centerY + Math.sin(angle) * 75);
+                    ctx.strokeStyle = highlightPart === 'glycoprotein' ? '#f0f' : 'rgba(255, 0, 255, 0.8)';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                    
+                    ctx.beginPath();
+                    ctx.arc(centerX + Math.cos(angle) * 75, centerY + Math.sin(angle) * 75, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            
+            // Desenhar estrutura inicial
+            drawStructure();
+            
+            // Adicionar interatividade
+            canvas.addEventListener('mousemove', (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const distance = Math.sqrt(Math.pow(x - centerX, 2) + Math.pow(y - centerY, 2));
+                
+                let highlightedPart = null;
+                
+                if (distance < 20) {
+                    highlightedPart = 'nucleic-acid';
+                } else if (distance < 40) {
+                    highlightedPart = 'capsid';
+                } else if (distance < 50) {
+                    highlightedPart = 'tegument';
+                } else if (distance < 60) {
+                    highlightedPart = 'envelope';
+                } else if (distance < 80) {
+                    highlightedPart = 'glycoprotein';
+                }
+                
+                drawStructure(highlightedPart);
+                
+                // Destacar texto correspondente
+                document.querySelectorAll('#structure-info p').forEach(p => {
+                    if (p.dataset.part === highlightedPart) {
+                        p.style.background = 'linear-gradient(90deg, transparent, rgba(0, 255, 255, 0.15), transparent)';
+                    } else {
+                        p.style.background = 'transparent';
+                    }
+                });
+            });
+            
+            canvas.addEventListener('mouseleave', () => {
+                drawStructure();
+                document.querySelectorAll('#structure-info p').forEach(p => {
+                    p.style.background = 'transparent';
+                });
+            });
+            
+            // Interatividade com os textos
+            document.querySelectorAll('#structure-info p').forEach(p => {
+                p.addEventListener('mouseenter', () => {
+                    drawStructure(p.dataset.part);
+                });
+                
+                p.addEventListener('mouseleave', () => {
+                    drawStructure();
+                });
+            });
+        }
+
+        // Inicializar as visualizações microscópicas
+        function drawAgudaMicroscopy() {
+            const canvas = document.getElementById('microscopia-aguda');
+            const ctx = canvas.getContext('2d');
+            const width = canvas.width;
+            const height = canvas.height;
+            
+            function draw(hoverPart = null) {
+                ctx.clearRect(0, 0, width, height);
+                
+                // Fundo
+                ctx.fillStyle = '#0d0d1d';
+                ctx.fillRect(0, 0, width, height);
+                
+                // Desenhar tecido pulmonar
+                ctx.strokeStyle = hoverPart === 'alveolos' ? '#0ff' : '#25253e';
+                ctx.lineWidth = 1;
+                
+                // Alvéolos
+                for (let i = 0; i < 12; i++) {
+                    const x = 40 + (i % 4) * 70;
+                    const y = 40 + Math.floor(i / 5) * 70;
+                    const size = 20 + Math.random() * 10;
+                    
+                    ctx.beginPath();
+                    ctx.arc(x, y, size, 0, Math.PI * 2);
+                    ctx.stroke();
+                    
+                    // Preencher alguns alvéolos com fluido (edema)
+                    if (i === 5 || i === 6 || i === 9) {
+                        ctx.fillStyle = hoverPart === 'edema' ? 'rgba(0, 255, 255, 0.2)' : 'rgba(0, 255, 255, 0.1)';
+                        ctx.beginPath();
+                        ctx.arc(x, y, size, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+                
+                // Células gigantes multinucleadas (Warthin-Finkeldey)
+                ctx.fillStyle = hoverPart === 'celulas-gigantes' ? '#f0f' : 'rgba(255, 0, 255, 0.7)';
+                ctx.beginPath();
+                ctx.arc(200, 180, 35, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Núcleos dentro da célula gigante
+                ctx.fillStyle = '#0ff';
+                ctx.beginPath();
+                ctx.arc(190, 170, 6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(210, 175, 6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(195, 190, 6, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Células inflamatórias
+                ctx.fillStyle = hoverPart === 'inflamatorio' ? '#0f0' : 'rgba(0, 255, 0, 0.7)';
+                for (let i = 0; i < 15; i++) {
+                    const x = 50 + Math.random() * (width - 100);
+                    const y = 50 + Math.random() * (height - 100);
+                    
+                    ctx.beginPath();
+                    ctx.arc(x, y, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            
+            // Inicializar desenho
+            draw();
+            
+            // Adicionar interatividade
+            canvas.addEventListener('mousemove', (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                let hoverPart = null;
+                
+                // Verificar se o mouse está sobre edema
+                if (x > 120 && x < 220 && y > 130 && y < 210) {
+                    hoverPart = 'edema';
+                }
+                // Verificar se o mouse está sobre célula gigante
+                else if (Math.sqrt(Math.pow(x - 200, 2) + Math.pow(y - 180, 2)) < 35) {
+                    hoverPart = 'celulas-gigantes';
+                }
+                // Verificar se o mouse está sobre células inflamatórias
+                else if (x > 50 && x < 270 && y > 50 && y < 210) {
+                    hoverPart = 'inflamatorio';
+                }
+                // Verificar se o mouse está sobre alvéolos
+                else if (x > 30 && x < 270 && y > 30 && y < 230) {
+                    hoverPart = 'alveolos';
+                }
+                
+                draw(hoverPart);
+                
+                // Atualizar texto descritivo
+                const textElement = document.getElementById('micro-aguda-text');
+                if (hoverPart === 'edema') {
+                    textElement.textContent = "Edema: Acúmulo de líquido nos alvéolos devido ao aumento da permeabilidade vascular.";
+                } else if (hoverPart === 'celulas-gigantes') {
+                    textElement.textContent = "Células de Warthin-Finkeldey: Células gigantes multinucleadas características do sarampo.";
+                } else if (hoverPart === 'inflamatorio') {
+                    textElement.textContent = "Infiltrado inflamatório: Células do sistema imune migrando para o tecido infectado.";
+                } else if (hoverPart === 'alveolos') {
+                    textElement.textContent = "Alvéolos pulmonares: Estruturas normais do pulmão onde ocorrem as trocas gasosas.";
+                } else {
+                    textElement.textContent = "Passe o mouse sobre a imagem para explorar as alterações no pulmão no sarampo.";
+                }
+            });
+            
+            canvas.addEventListener('mouseleave', () => {
+                draw();
+                document.getElementById('micro-aguda-text').textContent = "Passe o mouse sobre a imagem para explorar as alterações no pulmão no sarampo.";
+            });
+        }
+
+        // Inicializar as outras visualizações microscópicas
+        function drawCronicaMicroscopy() {
+            const canvas = document.getElementById('microscopia-cronica');
+            const ctx = canvas.getContext('2d');
+            const width = canvas.width;
+            const height = canvas.height;
+            
+            function draw(hoverPart = null) {
+                ctx.clearRect(0, 0, width, height);
+                
+                // Fundo
+                ctx.fillStyle = '#0d0d1d';
+                ctx.fillRect(0, 0, width, height);
+                
+                // Desenhar hepatócitos
+                ctx.strokeStyle = hoverPart === 'hepatocitos' ? '#0ff' : '#25253e';
+                ctx.lineWidth = 1;
+                
+                for (let i = 0; i < 15; i++) {
+                    const x = 30 + (i % 5) * 50;
+                    const y = 30 + Math.floor(i / 5) * 50;
+                    
+                    ctx.strokeRect(x, y, 40, 40);
+                    
+                    // Alguns hepatócitos com aspecto de "vidro fosco"
+                    if (i === 2 || i === 7 || i === 12) {
+                        ctx.fillStyle = hoverPart === 'vidro-fosco' ? 'rgba(0, 255, 255, 0.3)' : 'rgba(0, 255, 255, 0.1)';
+                        ctx.fillRect(x, y, 40, 40);
+                    }
+                }
+                
+                // Fibrose
+                ctx.strokeStyle = hoverPart === 'fibrose' ? '#f0f' : 'rgba(255, 0, 255, 0.5)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(30, 180);
+                ctx.bezierCurveTo(80, 160, 130, 190, 180, 170);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(50, 200);
+                ctx.bezierCurveTo(100, 180, 150, 210, 200, 190);
+                ctx.stroke();
+                
+                // Células inflamatórias
+                ctx.fillStyle = hoverPart === 'inflamatorio' ? '#0f0' : 'rgba(0, 255, 0, 0.7)';
+                for (let i = 0; i < 10; i++) {
+                    const x = 30 + Math.random() * (width - 60);
+                    const y = 30 + Math.random() * (height - 60);
+                    
+                    ctx.beginPath();
+                    ctx.arc(x, y, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            
+            // Inicializar desenho
+            draw();
+            
+            // Adicionar interatividade
+            canvas.addEventListener('mousemove', (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                let hoverPart = null;
+                
+                // Verificar se o mouse está sobre hepatócitos com vidro fosco
+                if ((x > 110 && x < 150 && y > 80 && y < 120) || 
+                    (x > 60 && x < 100 && y > 130 && y < 170) ||
+                    (x > 160 && x < 200 && y > 180 && y < 220)) {
+                    hoverPart = 'vidro-fosco';
+                }
+                // Verificar se o mouse está sobre fibrose
+                else if (y > 150 && y < 200) {
+                    hoverPart = 'fibrose';
+                }
+                // Verificar se o mouse está sobre células inflamatórias
+                else if (x > 30 && x < 230 && y > 30 && y < 210) {
+                    hoverPart = 'inflamatorio';
+                }
+                // Verificar se o mouse está sobre hepatócitos
+                else if (x > 30 && x < 230 && y > 30 && y < 230) {
+                    hoverPart = 'hepatocitos';
+                }
+                
+                draw(hoverPart);
+                
+                // Atualizar texto descritivo
+                const textElement = document.getElementById('micro-cronica-text');
+                if (hoverPart === 'vidro-fosco') {
+                    textElement.textContent = "Hepatócitos com aspecto de vidro fosco: Acúmulo de antígeno de superfície do HBV no citoplasma.";
+                } else if (hoverPart === 'fibrose') {
+                    textElement.textContent = "Fibrose: Tecido conjuntivo que se forma como resposta à lesão hepática crônica.";
+                } else if (hoverPart === 'inflamatorio') {
+                    textElement.textContent = "Infiltrado inflamatório: Células do sistema imune respondendo à infecção crônica.";
+                } else if (hoverPart === 'hepatocitos') {
+                    textElement.textContent = "Hepatócitos: Células principais do fígado, alvo do vírus da hepatite B.";
+                } else {
+                    textElement.textContent = "Passe o mouse sobre a imagem para explorar as alterações no fígado na hepatite B crônica.";
+                }
+            });
+            
+            canvas.addEventListener('mouseleave', () => {
+                draw();
+                document.getElementById('micro-cronica-text').textContent = "Passe o mouse sobre a imagem para explorar as alterações no fígado na hepatite B crônica.";
+            });
+        }
+
+        function drawLatenteMicroscopy() {
+            const canvas = document.getElementById('microscopia-latente');
+            const ctx = canvas.getContext('2d');
+            const width = canvas.width;
+            const height = canvas.height;
+            const centerX = width / 2;
+            const centerY = height / 2;
+            
+            function draw(hoverPart = null) {
+                ctx.clearRect(0, 0, width, height);
+                
+                // Fundo
+                ctx.fillStyle = '#0d0d1d';
+                ctx.fillRect(0, 0, width, height);
+                
+                // Célula aumentada (citomegalia)
+                ctx.fillStyle = hoverPart === 'citomegalia' ? 'rgba(255, 0, 255, 0.3)' : 'rgba(255, 0, 255, 0.2)';
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, 70, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#f0f';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                
+                // Núcleo aumentado
+                ctx.fillStyle = hoverPart === 'nucleo' ? 'rgba(0, 255, 255, 0.3)' : 'rgba(0, 255, 255, 0.2)';
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, 40, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#0ff';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                
+                // Inclusão intracelular (corpo de inclusão)
+                ctx.fillStyle = hoverPart === 'inclusao' ? '#0f0' : 'rgba(0, 255, 0, 0.8)';
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, 15, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Halo ao redor da inclusão
+                if (hoverPart === 'halo') {
+                    ctx.strokeStyle = '#0ff';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.arc(centerX, centerY, 25, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+            }
+            
+            // Inicializar desenho
+            draw();
+            
+            // Adicionar interatividade
+            canvas.addEventListener('mousemove', (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const distance = Math.sqrt(Math.pow(x - centerX, 2) + Math.pow(y - centerY, 2));
+                
+                let hoverPart = null;
+                
+                if (distance < 15) {
+                    hoverPart = 'inclusao';
+                } else if (distance < 25) {
+                    hoverPart = 'halo';
+                } else if (distance < 40) {
+                    hoverPart = 'nucleo';
+                } else if (distance < 70) {
+                    hoverPart = 'citomegalia';
+                }
+                
+                draw(hoverPart);
+                
+                // Atualizar texto descritivo
+                const textElement = document.getElementById('micro-latente-text');
+                if (hoverPart === 'inclusao') {
+                    textElement.textContent = "Inclusão intracelular: Acúmulo de partículas virais e proteínas no núcleo da célula.";
+                } else if (hoverPart === 'halo') {
+                    textElement.textContent = "Halo: Espaço claro ao redor da inclusão, característico da infecção por CMV.";
+                } else if (hoverPart === 'nucleo') {
+                    textElement.textContent = "Núcleo aumentado: O núcleo celular aumenta de tamanho devido à infecção viral.";
+                } else if (hoverPart === 'citomegalia') {
+                    textElement.textContent = "Citomegalia: Aumento do tamanho celular característico da infecção por CMV.";
+                } else {
+                    textElement.textContent = "Passe o mouse sobre a imagem para explorar as alterações celulares na infecção por CMV.";
+                }
+            });
+            
+            canvas.addEventListener('mouseleave', () => {
+                draw();
+                document.getElementById('micro-latente-text').textContent = "Passe o mouse sobre a imagem para explorar as alterações celulares na infecção por CMV.";
+            });
+        }
+
+        function drawTransformanteIllustration() {
+            const canvas = document.getElementById('transformante-illustration');
+            const ctx = canvas.getContext('2d');
+            const width = canvas.width;
+            const height = canvas.height;
+            
+            function draw(hoverPart = null) {
+                ctx.clearRect(0, 0, width, height);
+                
+                // Fundo
+                ctx.fillStyle = '#0d0d1d';
+                ctx.fillRect(0, 0, width, height);
+                
+                // Célula
+                ctx.strokeStyle = '#0ff';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.arc(width / 2, height / 2, 60, 0, Math.PI * 2);
+                ctx.stroke();
+                
+                // Núcleo
+                ctx.fillStyle = 'rgba(0, 255, 255, 0.2)';
+                ctx.beginPath();
+                ctx.arc(width / 2, height / 2, 30, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#0ff';
+                ctx.stroke();
+                
+                // DNA viral integrado
+                ctx.strokeStyle = hoverPart === 'dna-viral' ? '#f0f' : 'rgba(255, 0, 255, 0.7)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(width / 2 - 20, height / 2 - 10);
+                ctx.bezierCurveTo(
+                    width / 2 - 10, height / 2 - 20,
+                    width / 2 + 10, height / 2 - 20,
+                    width / 2 + 20, height / 2 - 10
+                );
+                ctx.bezierCurveTo(
+                    width / 2 + 10, height / 2,
+                    width / 2 - 10, height / 2,
+                    width / 2 - 20, height / 2 - 10
+                );
+                ctx.stroke();
+                
+                // Proteínas virais E6 e E7
+                ctx.fillStyle = hoverPart === 'e6' ? '#0f0' : 'rgba(0, 255, 0, 0.7)';
+                ctx.beginPath();
+                ctx.arc(width / 2 - 15, height / 2 + 20, 8, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#0d0d1d';
+                ctx.font = '10px Inter';
+                ctx.fillText('E6', width / 2 - 18, height / 2 + 23);
+                
+                ctx.fillStyle = hoverPart === 'e7' ? '#0f0' : 'rgba(0, 255, 0, 0.7)';
+                ctx.beginPath();
+                ctx.arc(width / 2 + 15, height / 2 + 20, 8, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#0d0d1d';
+                ctx.font = '10px Inter';
+                ctx.fillText('E7', width / 2 + 12, height / 2 + 23);
+                
+                // Proteínas supressoras de tumor p53 e pRb
+                ctx.fillStyle = hoverPart === 'p53' ? '#f0f' : 'rgba(255, 0, 255, 0.7)';
+                ctx.beginPath();
+                ctx.arc(width / 2 - 15, height / 2 - 20, 8, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#0d0d1d';
+                ctx.font = '10px Inter';
+                ctx.fillText('p53', width / 2 - 18, height / 2 - 17);
+                
+                ctx.fillStyle = hoverPart === 'prb' ? '#0f0' : 'rgba(255, 0, 255, 0.7)';
+                ctx.beginPath();
+                ctx.arc(width / 2 + 15, height / 2 - 20, 8, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#0d0d1d';
+                ctx.font = '10px Inter';
+                ctx.fillText('pRb', width / 2 + 12, height / 2 - 17);
+                
+                // Setas de interação
+                ctx.strokeStyle = '#0ff';
+                ctx.lineWidth = 1;
+                
+                // E6 -> p53
+                ctx.beginPath();
+                ctx.moveTo(width / 2 - 15, height / 2 + 12);
+                ctx.lineTo(width / 2 - 15, height / 2 - 12);
+                ctx.stroke();
+                
+                // E7 -> pRb
+                ctx.beginPath();
+                ctx.moveTo(width / 2 + 15, height / 2 + 12);
+                ctx.lineTo(width / 2 + 15, height / 2 - 12);
+                ctx.stroke();
+                
+                // Indicador de divisão celular descontrolada
+                if (hoverPart === 'divisao') {
+                    ctx.strokeStyle = '#0f0';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(width / 2, height / 2, 70, 0, Math.PI * 2);
+                    ctx.stroke();
+                    
+                    for (let i = 0; i < 8; i++) {
+                        const angle = (i / 8) * Math.PI * 2;
+                        const x = width / 2 + Math.cos(angle) * 70;
+                        const y = height / 2 + Math.sin(angle) * 70;
+                        
+                        ctx.beginPath();
+                        ctx.moveTo(width / 2, height / 2);
+                        ctx.lineTo(x, y);
+                        ctx.stroke();
+                    }
+                }
+            }
+            
+            // Inicializar desenho
+            draw();
+            
+            // Adicionar interatividade
+            canvas.addEventListener('mousemove', (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                let hoverPart = null;
+                
+                // Verificar se o mouse está sobre E6
+                if (Math.sqrt(Math.pow(x - (width / 2 - 15), 2) + Math.pow(y - (height / 2 + 20), 2)) < 8) {
+                    hoverPart = 'e6';
+                }
+                // Verificar se o mouse está sobre E7
+                else if (Math.sqrt(Math.pow(x - (width / 2 + 15), 2) + Math.pow(y - (height / 2 + 20), 2)) < 8) {
+                    hoverPart = 'e7';
+                }
+                // Verificar se o mouse está sobre p53
+                else if (Math.sqrt(Math.pow(x - (width / 2 - 15), 2) + Math.pow(y - (height / 2 - 20), 2)) < 8) {
+                    hoverPart = 'p53';
+                }
+                // Verificar se o mouse está sobre pRb
+                else if (Math.sqrt(Math.pow(x - (width / 2 + 15), 2) + Math.pow(y - (height / 2 - 20), 2)) < 8) {
+                    hoverPart = 'prb';
+                }
+                // Verificar se o mouse está sobre DNA viral
+                else if (Math.sqrt(Math.pow(x - width / 2, 2) + Math.pow(y - height / 2, 2)) < 25) {
+                    hoverPart = 'dna-viral';
+                }
+                // Verificar se o mouse está sobre a área de divisão celular
+                else if (Math.sqrt(Math.pow(x - width / 2, 2) + Math.pow(y - height / 2, 2)) < 70) {
+                    hoverPart = 'divisao';
+                }
+                
+                draw(hoverPart);
+                
+                // Atualizar texto descritivo
+                const textElement = document.getElementById('transformante-text');
+                if (hoverPart === 'e6') {
+                    textElement.textContent = "Proteína E6: Promove a degradação da p53, uma proteína supressora de tumor.";
+                } else if (hoverPart === 'e7') {
+                    textElement.textContent = "Proteína E7: Inativa a pRb, outra proteína supressora de tumor, levando à divisão celular descontrolada.";
+                } else if (hoverPart === 'p53') {
+                    textElement.textContent = "Proteína p53: Supressora de tumor que regula o ciclo celular e induz apoptose em células danificadas.";
+                } else if (hoverPart === 'prb') {
+                    textElement.textContent = "Proteína pRb: Controla a progressão do ciclo celular, impedindo a divisão celular descontrolada.";
+                } else if (hoverPart === 'dna-viral') {
+                    textElement.textContent = "DNA viral integrado: O material genético do vírus se integra ao DNA da célula hospedeira.";
+                } else if (hoverPart === 'divisao') {
+                    textElement.textContent = "Divisão celular descontrolada: Resultado da inativação das proteínas supressoras de tumor, levando ao câncer.";
+                } else {
+                    textElement.textContent = "Passe o mouse sobre a ilustração para explorar os mecanismos de transformação celular pelo HPV.";
+                }
+            });
+            
+            canvas.addEventListener('mouseleave', () => {
+                draw();
+                document.getElementById('transformante-text').textContent = "Passe o mouse sobre a ilustração para explorar os mecanismos de transformação celular pelo HPV.";
+            });
+        }
+    });
+    </script>
+</body>
+</html>
